@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Factory ERP — PO Viewer</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:'Segoe UI',system-ui,sans-serif;background:#f1f5f9;color:#1e293b;display:flex;min-height:100vh}
+  .sidebar{width:220px;background:#0f172a;color:#cbd5e1;flex-shrink:0;display:flex;flex-direction:column}
+  .sidebar-logo{padding:18px 16px;border-bottom:1px solid #1e293b;display:flex;align-items:center;gap:10px}
+  .sidebar-logo .icon{width:36px;height:36px;background:linear-gradient(135deg,#3b82f6,#0891b2);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px}
+  .sidebar-logo span{font-size:13px;font-weight:700;color:#f1f5f9}
+  nav{padding:12px 0;flex:1}
+  .nav-section{padding:4px 14px;font-size:10px;font-weight:700;color:#475569;letter-spacing:1px;text-transform:uppercase;margin-top:10px}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:9px 16px;cursor:pointer;font-size:13px;color:#94a3b8;border-left:3px solid transparent;transition:all .15s}
+  .nav-item:hover{background:#1e293b;color:#e2e8f0}
+  .nav-item.active{background:#1e3a5f;color:#60a5fa;border-left-color:#3b82f6;font-weight:600}
+  .main{flex:1;display:flex;flex-direction:column}
+  .topbar{background:#fff;padding:0 24px;height:56px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #e2e8f0;position:sticky;top:0;z-index:50;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+  .topbar-left{display:flex;align-items:center;gap:12px}
+  .topbar h2{font-size:17px;font-weight:700}
+  .breadcrumb{font-size:12px;color:#94a3b8;display:flex;align-items:center;gap:4px}
+  .breadcrumb span{color:#3b82f6;cursor:pointer}
+  .topbar-right{display:flex;align-items:center;gap:10px}
+  .btn-primary{background:linear-gradient(135deg,#1e40af,#0891b2);color:#fff;border:none;padding:8px 16px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px}
+  .btn-secondary{background:#f1f5f9;color:#374151;border:1.5px solid #e2e8f0;padding:8px 14px;border-radius:8px;font-size:13px;cursor:pointer;display:flex;align-items:center;gap:6px}
+  .btn-danger{background:#fee2e2;color:#991b1b;border:1.5px solid #fecaca;padding:8px 14px;border-radius:8px;font-size:13px;cursor:pointer}
+  .btn-success{background:#dcfce7;color:#166534;border:1.5px solid #bbf7d0;padding:8px 14px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer}
+  .content{padding:20px;flex:1;display:flex;gap:20px}
+  .po-main{flex:1;display:flex;flex-direction:column;gap:16px}
+  .po-sidebar{width:280px;flex-shrink:0;display:flex;flex-direction:column;gap:16px}
+  .card{background:#fff;border-radius:12px;padding:20px;box-shadow:0 1px 4px rgba(0,0,0,.06);border:1px solid #f1f5f9}
+
+  /* PO HEADER */
+  .po-header-card{background:#fff;border-radius:12px;padding:24px;box-shadow:0 1px 4px rgba(0,0,0,.06);border:1px solid #f1f5f9}
+  .po-title-row{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:20px}
+  .po-number{font-size:22px;font-weight:800;color:#0f172a}
+  .po-date{font-size:12px;color:#94a3b8;margin-top:4px}
+  .status-chip{
+    padding:6px 16px;border-radius:20px;font-size:13px;font-weight:700;
+    display:flex;align-items:center;gap:6px;
+  }
+  .status-chip.approved{background:#dcfce7;color:#166534}
+  .status-chip.pending{background:#fef9c3;color:#854d0e}
+  .status-chip.received{background:#dbeafe;color:#1e40af}
+  .po-meta-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+  .meta-item{}
+  .meta-label{font-size:11px;color:#94a3b8;font-weight:600;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+  .meta-value{font-size:14px;font-weight:600;color:#1e293b}
+  .meta-value.link{color:#3b82f6;cursor:pointer;text-decoration:underline}
+
+  /* ITEMS TABLE */
+  .items-card{background:#fff;border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.06);border:1px solid #f1f5f9}
+  .card-head{padding:16px 20px;border-bottom:1px solid #f1f5f9;font-size:14px;font-weight:700;display:flex;align-items:center;gap:8px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;padding:10px 16px;color:#64748b;font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.5px;background:#fafafa;border-bottom:1px solid #f1f5f9}
+  td{padding:12px 16px;border-bottom:1px solid #f8fafc;color:#374151}
+  tr:last-child td{border-bottom:none}
+  tr:hover td{background:#f8fafc}
+  .item-num{font-weight:700;color:#94a3b8;font-size:12px}
+  .item-name{font-weight:600;color:#1e293b}
+  .item-code{font-size:11px;color:#94a3b8}
+  td.right{text-align:right}
+  .total-row td{background:#f8fafc;font-weight:700;color:#0f172a;border-top:2px solid #e2e8f0}
+  .grand-total{font-size:16px;color:#1e40af}
+  .received-chip{font-size:11px;padding:2px 7px;border-radius:20px;background:#dcfce7;color:#166534;font-weight:600}
+  .partial-chip{font-size:11px;padding:2px 7px;border-radius:20px;background:#fef9c3;color:#854d0e;font-weight:600}
+
+  /* NOTES */
+  .notes-box{background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:12px 14px;font-size:13px;color:#78350f;line-height:1.6}
+
+  /* TIMELINE */
+  .timeline{display:flex;flex-direction:column;gap:0}
+  .tl-item{display:flex;gap:14px;padding-bottom:16px;position:relative}
+  .tl-item:last-child{padding-bottom:0}
+  .tl-dot{
+    width:32px;height:32px;border-radius:50%;flex-shrink:0;
+    display:flex;align-items:center;justify-content:center;font-size:14px;
+    position:relative;z-index:1;
+  }
+  .tl-dot.green{background:#dcfce7}
+  .tl-dot.blue{background:#dbeafe}
+  .tl-dot.amber{background:#fef9c3}
+  .tl-line{position:absolute;left:15px;top:32px;width:2px;height:calc(100% - 32px);background:#e2e8f0;z-index:0}
+  .tl-item:last-child .tl-line{display:none}
+  .tl-content{padding-top:4px;flex:1}
+  .tl-title{font-size:13px;font-weight:600;color:#1e293b}
+  .tl-sub{font-size:11px;color:#94a3b8;margin-top:2px}
+
+  /* DOCS */
+  .doc-attach{display:flex;flex-direction:column;gap:8px}
+  .doc-row{
+    display:flex;align-items:center;gap:10px;padding:10px 12px;
+    background:#f8fafc;border-radius:8px;border:1px solid #f1f5f9;cursor:pointer;
+    transition:all .15s;
+  }
+  .doc-row:hover{background:#eff6ff;border-color:#bfdbfe}
+  .doc-row .icon{font-size:18px}
+  .doc-row-info{flex:1}
+  .doc-row-name{font-size:13px;font-weight:600;color:#1e293b}
+  .doc-row-meta{font-size:11px;color:#94a3b8}
+  .doc-row-open{font-size:11px;color:#3b82f6;font-weight:500}
+
+  /* SUPPLIER CARD */
+  .supplier-header{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+  .sup-avatar{width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,#3b82f6,#0891b2);display:flex;align-items:center;justify-content:center;font-size:20px;color:#fff}
+  .sup-info h4{font-size:14px;font-weight:700;color:#0f172a}
+  .sup-info span{font-size:12px;color:#64748b}
+  .sup-detail-row{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #f8fafc;font-size:12px;color:#374151}
+  .sup-detail-row:last-child{border-bottom:none}
+  .sup-detail-row span{color:#94a3b8;width:60px;flex-shrink:0}
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="icon">🏭</div>
+    <span>Factory ERP</span>
+  </div>
+  <nav>
+    <div class="nav-section">Main</div>
+    <div class="nav-item"><span>📊</span> Dashboard</div>
+    <div class="nav-section">Documents</div>
+    <div class="nav-item"><span>📁</span> Document Management</div>
+    <div class="nav-item"><span>🗄️</span> Archive</div>
+    <div class="nav-section">Purchasing</div>
+    <div class="nav-item active"><span>📋</span> Purchase Orders</div>
+    <div class="nav-item"><span>👥</span> Suppliers</div>
+    <div class="nav-section">Operations</div>
+    <div class="nav-item"><span>🏭</span> Production</div>
+    <div class="nav-item"><span>🏪</span> Warehouse</div>
+    <div class="nav-item"><span>📦</span> Barcode Scan</div>
+    <div class="nav-section">System</div>
+    <div class="nav-item"><span>📊</span> Reports</div>
+    <div class="nav-item"><span>⚙️</span> Settings</div>
+  </nav>
+</aside>
+
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-left">
+      <h2>Purchase Order Viewer</h2>
+      <div class="breadcrumb">
+        <span>Purchase Orders</span> / PO-2026-10045
+      </div>
+    </div>
+    <div class="topbar-right">
+      <button class="btn-secondary">🖨️ Print</button>
+      <button class="btn-secondary">📤 Share</button>
+      <button class="btn-secondary">✏️ Edit</button>
+      <button class="btn-success">✅ Approve</button>
+      <button class="btn-danger">✗ Cancel PO</button>
+    </div>
+  </div>
+
+  <div class="content">
+    <div class="po-main">
+
+      <!-- PO HEADER -->
+      <div class="po-header-card">
+        <div class="po-title-row">
+          <div>
+            <div class="po-number">📋 PO-2026-10045</div>
+            <div class="po-date">Created: April 7, 2026 · by John Smith (Purchasing Dept.)</div>
+          </div>
+          <div class="status-chip approved">✅ APPROVED</div>
+        </div>
+        <div class="po-meta-grid">
+          <div class="meta-item">
+            <div class="meta-label">Supplier</div>
+            <div class="meta-value link">ABC Manufacturing Co.</div>
+          </div>
+          <div class="meta-item">
+            <div class="meta-label">PO Date</div>
+            <div class="meta-value">Apr 07, 2026</div>
+          </div>
+          <div class="meta-item">
+            <div class="meta-label">Expected Delivery</div>
+            <div class="meta-value">Apr 14, 2026</div>
+          </div>
+          <div class="meta-item">
+            <div class="meta-label">Payment Terms</div>
+            <div class="meta-value">Net 30 days</div>
+          </div>
+          <div class="meta-item">
+            <div class="meta-label">Department</div>
+            <div class="meta-value">Purchasing</div>
+          </div>
+          <div class="meta-item">
+            <div class="meta-label">Approved By</div>
+            <div class="meta-value">Manager (Sarah K.)</div>
+          </div>
+          <div class="meta-item">
+            <div class="meta-label">Linked Production</div>
+            <div class="meta-value link">PROD-2026-0512</div>
+          </div>
+          <div class="meta-item">
+            <div class="meta-label">Total Amount</div>
+            <div class="meta-value" style="font-size:18px;color:#1e40af">฿36,100.00</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ITEMS TABLE -->
+      <div class="items-card">
+        <div class="card-head">📦 Purchase Items</div>
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Item Code</th>
+              <th>Description</th>
+              <th>Unit</th>
+              <th class="right">Qty</th>
+              <th class="right">Unit Price</th>
+              <th class="right">Total</th>
+              <th>Received</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="item-num">01</td>
+              <td class="item-code">MAT-0042</td>
+              <td><div class="item-name">Steel Plate 5mm</div><div class="item-code">Hot-rolled carbon steel</div></td>
+              <td>Sheet</td>
+              <td class="right">100</td>
+              <td class="right">฿250.00</td>
+              <td class="right"><strong>฿25,000.00</strong></td>
+              <td><span class="received-chip">✅ 100/100</span></td>
+            </tr>
+            <tr>
+              <td class="item-num">02</td>
+              <td class="item-code">MAT-0078</td>
+              <td><div class="item-name">Bolt Set M8 × 30mm</div><div class="item-code">Stainless steel, grade 8.8</div></td>
+              <td>Set</td>
+              <td class="right">500</td>
+              <td class="right">฿15.00</td>
+              <td class="right"><strong>฿7,500.00</strong></td>
+              <td><span class="partial-chip">⏳ 350/500</span></td>
+            </tr>
+            <tr>
+              <td class="item-num">03</td>
+              <td class="item-code">MAT-0015</td>
+              <td><div class="item-name">Industrial Lubricant 5L</div><div class="item-code">ISO VG 46 hydraulic oil</div></td>
+              <td>Can</td>
+              <td class="right">20</td>
+              <td class="right">฿180.00</td>
+              <td class="right"><strong>฿3,600.00</strong></td>
+              <td><span class="received-chip">✅ 20/20</span></td>
+            </tr>
+            <tr class="total-row">
+              <td colspan="5"></td>
+              <td class="right"><strong>Grand Total</strong></td>
+              <td class="right"><span class="grand-total">฿36,100.00</span></td>
+              <td></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- NOTES -->
+      <div class="card">
+        <div class="card-head">📝 Notes & Special Instructions</div>
+        <div class="notes-box">
+          Delivery to: Factory Gate B — Warehouse Zone 2. Contact warehouse manager (Tel: 02-xxx-xxxx) before delivery.
+          All items must include Certificate of Conformance (CoC). Steel plates must be packed individually with moisture protection.
+        </div>
+      </div>
+
+      <!-- ATTACHED DOCS -->
+      <div class="card">
+        <div class="card-head">📎 Attached Documents</div>
+        <div class="doc-attach">
+          <div class="doc-row">
+            <span class="icon">📄</span>
+            <div class="doc-row-info">
+              <div class="doc-row-name">PO_10045_signed.pdf</div>
+              <div class="doc-row-meta">Signed PO · 245 KB · Apr 07, 2026</div>
+            </div>
+            <span class="doc-row-open">Open →</span>
+          </div>
+          <div class="doc-row">
+            <span class="icon">📄</span>
+            <div class="doc-row-info">
+              <div class="doc-row-name">Quotation_ABC_Co.pdf</div>
+              <div class="doc-row-meta">Supplier Quotation · 182 KB · Apr 05, 2026</div>
+            </div>
+            <span class="doc-row-open">Open →</span>
+          </div>
+          <div class="doc-row">
+            <span class="icon">🖼️</span>
+            <div class="doc-row-info">
+              <div class="doc-row-name">Delivery_Receipt_0407.tiff</div>
+              <div class="doc-row-meta">Scanned Delivery Note · 1.2 MB · Apr 07, 2026</div>
+            </div>
+            <span class="doc-row-open">Open →</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT SIDEBAR -->
+    <div class="po-sidebar">
+
+      <!-- SUPPLIER INFO -->
+      <div class="card">
+        <div class="card-head">👥 Supplier Info</div>
+        <div class="supplier-header">
+          <div class="sup-avatar">🏭</div>
+          <div class="sup-info">
+            <h4>ABC Manufacturing Co.</h4>
+            <span>SUP-0001 · Active</span>
+          </div>
+        </div>
+        <div class="sup-detail-row"><span>Contact</span> Mr. Somchai Jaidee</div>
+        <div class="sup-detail-row"><span>Phone</span> 02-234-5678</div>
+        <div class="sup-detail-row"><span>Email</span> purchase@abc-mfg.co.th</div>
+        <div class="sup-detail-row"><span>Tax ID</span> 0105555012345</div>
+        <div class="sup-detail-row"><span>Terms</span> Net 30 days</div>
+        <button style="margin-top:12px;width:100%;padding:8px;background:#eff6ff;color:#1d4ed8;border:1.5px solid #bfdbfe;border-radius:8px;font-size:12px;cursor:pointer;font-weight:600">View Supplier Profile →</button>
+      </div>
+
+      <!-- APPROVAL TIMELINE -->
+      <div class="card">
+        <div class="card-head">🔄 Approval History</div>
+        <div class="timeline">
+          <div class="tl-item">
+            <div>
+              <div class="tl-dot green">✅</div>
+              <div class="tl-line"></div>
+            </div>
+            <div class="tl-content">
+              <div class="tl-title">PO Created</div>
+              <div class="tl-sub">John Smith · Apr 07, 09:15</div>
+            </div>
+          </div>
+          <div class="tl-item">
+            <div>
+              <div class="tl-dot blue">📤</div>
+              <div class="tl-line"></div>
+            </div>
+            <div class="tl-content">
+              <div class="tl-title">Submitted for Approval</div>
+              <div class="tl-sub">John Smith · Apr 07, 09:20</div>
+            </div>
+          </div>
+          <div class="tl-item">
+            <div>
+              <div class="tl-dot green">✅</div>
+              <div class="tl-line"></div>
+            </div>
+            <div class="tl-content">
+              <div class="tl-title">Approved by Manager</div>
+              <div class="tl-sub">Sarah K. · Apr 07, 14:30</div>
+            </div>
+          </div>
+          <div class="tl-item">
+            <div>
+              <div class="tl-dot amber">📦</div>
+            </div>
+            <div class="tl-content">
+              <div class="tl-title">Partial Delivery Received</div>
+              <div class="tl-sub">Warehouse · Apr 07, 16:00</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PRODUCTION LINK -->
+      <div class="card">
+        <div class="card-head">🏭 Linked Production</div>
+        <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:12px 14px">
+          <div style="font-size:13px;font-weight:700;color:#166534">PROD-2026-0512</div>
+          <div style="font-size:12px;color:#4ade80;margin:4px 0">Steel Frame Assembly</div>
+          <div style="font-size:11px;color:#64748b">Status: 🔄 In Progress</div>
+        </div>
+        <button style="margin-top:10px;width:100%;padding:8px;background:#f0fdf4;color:#166534;border:1.5px solid #bbf7d0;border-radius:8px;font-size:12px;cursor:pointer;font-weight:600">View Production Order →</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

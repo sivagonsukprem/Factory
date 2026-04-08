@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Factory ERP — System Architecture</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:'Segoe UI',system-ui,sans-serif;background:#0f172a;color:#e2e8f0;min-height:100vh;padding:40px 32px}
+  h1{font-size:26px;font-weight:800;text-align:center;color:#f1f5f9;margin-bottom:8px}
+  .subtitle{text-align:center;color:#64748b;font-size:14px;margin-bottom:40px}
+
+  /* LAYERS */
+  .layer{margin-bottom:32px}
+  .layer-label{
+    text-align:center;font-size:11px;font-weight:700;letter-spacing:1.5px;
+    text-transform:uppercase;color:#475569;margin-bottom:14px;
+    display:flex;align-items:center;gap:8px;justify-content:center;
+  }
+  .layer-label::before,.layer-label::after{
+    content:'';flex:1;max-width:120px;height:1px;background:#1e293b;
+  }
+  .modules{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+
+  /* MODULE CARD */
+  .module{
+    background:#1e293b;border:1px solid #334155;border-radius:16px;
+    padding:20px 24px;min-width:170px;flex:1;max-width:220px;
+    cursor:pointer;transition:all .2s;position:relative;overflow:hidden;
+  }
+  .module::before{
+    content:'';position:absolute;top:0;left:0;right:0;height:3px;
+    border-radius:16px 16px 0 0;
+  }
+  .module:hover{transform:translateY(-4px);box-shadow:0 12px 32px rgba(0,0,0,.4)}
+  .module .m-icon{font-size:28px;margin-bottom:12px;display:block}
+  .module h3{font-size:14px;font-weight:700;color:#f1f5f9;margin-bottom:6px}
+  .module p{font-size:11px;color:#64748b;line-height:1.6}
+  .module .features{margin-top:10px;display:flex;flex-direction:column;gap:3px}
+  .module .feat{font-size:10px;color:#94a3b8;display:flex;align-items:center;gap:5px}
+  .module .feat::before{content:'·';color:#3b82f6}
+
+  /* COLOR VARIANTS */
+  .blue::before{background:linear-gradient(90deg,#3b82f6,#0891b2)}
+  .blue:hover{border-color:#3b82f6}
+  .green::before{background:linear-gradient(90deg,#22c55e,#16a34a)}
+  .green:hover{border-color:#22c55e}
+  .amber::before{background:linear-gradient(90deg,#f59e0b,#d97706)}
+  .amber:hover{border-color:#f59e0b}
+  .purple::before{background:linear-gradient(90deg,#a855f7,#7c3aed)}
+  .purple:hover{border-color:#a855f7}
+  .red::before{background:linear-gradient(90deg,#ef4444,#dc2626)}
+  .red:hover{border-color:#ef4444}
+  .cyan::before{background:linear-gradient(90deg,#06b6d4,#0891b2)}
+  .cyan:hover{border-color:#06b6d4}
+  .pink::before{background:linear-gradient(90deg,#ec4899,#db2777)}
+  .pink:hover{border-color:#ec4899}
+  .teal::before{background:linear-gradient(90deg,#14b8a6,#0d9488)}
+  .teal:hover{border-color:#14b8a6}
+
+  /* ARROWS */
+  .arrows{display:flex;justify-content:center;gap:32px;margin:-10px 0;padding:4px 0}
+  .arrow{
+    display:flex;flex-direction:column;align-items:center;gap:2px;
+    font-size:10px;color:#475569;
+  }
+  .arrow-line{width:2px;height:24px;background:linear-gradient(180deg,#334155,#475569)}
+  .arrow-head{width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:6px solid #475569}
+  .arrow-label{font-size:9px;color:#475569;letter-spacing:.5px}
+
+  /* DATABASE */
+  .db-area{
+    background:#0f172a;border:2px dashed #1e293b;border-radius:20px;
+    padding:24px;margin:0 auto;max-width:860px;
+  }
+  .db-title{text-align:center;font-size:13px;font-weight:700;color:#475569;margin-bottom:16px;letter-spacing:.5px}
+  .tables-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
+  .db-table{
+    background:#1e293b;border:1px solid #334155;border-radius:8px;
+    padding:10px 12px;text-align:center;
+  }
+  .db-table .t-icon{font-size:18px;margin-bottom:4px}
+  .db-table .t-name{font-size:11px;font-weight:600;color:#94a3b8}
+  .db-table .t-count{font-size:10px;color:#475569;margin-top:2px}
+
+  /* INTEGRATION LAYER */
+  .integration-row{
+    display:grid;grid-template-columns:repeat(3,1fr);gap:16px;
+    max-width:860px;margin:0 auto;
+  }
+  .int-card{
+    background:#1e293b;border:1px solid #334155;border-radius:12px;
+    padding:16px 18px;
+  }
+  .int-card h4{font-size:12px;font-weight:700;color:#94a3b8;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+  .int-item{font-size:11px;color:#64748b;padding:4px 0;border-bottom:1px solid #0f172a;display:flex;align-items:center;gap:6px}
+  .int-item:last-child{border-bottom:none}
+  .int-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+  .int-dot.green{background:#22c55e}
+  .int-dot.blue{background:#3b82f6}
+  .int-dot.amber{background:#f59e0b}
+
+  /* FLOW DIAGRAM */
+  .flow{
+    display:flex;align-items:center;justify-content:center;
+    gap:0;flex-wrap:wrap;max-width:900px;margin:0 auto;
+  }
+  .flow-node{
+    background:#1e293b;border:1px solid #334155;border-radius:10px;
+    padding:12px 16px;text-align:center;min-width:120px;
+  }
+  .flow-node .fn-icon{font-size:22px;margin-bottom:4px}
+  .flow-node .fn-name{font-size:12px;font-weight:600;color:#f1f5f9}
+  .flow-node .fn-sub{font-size:10px;color:#64748b;margin-top:2px}
+  .flow-arrow{
+    font-size:20px;color:#334155;padding:0 8px;
+    display:flex;align-items:center;
+  }
+
+  /* TECH STACK */
+  .tech-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px;max-width:900px;margin:0 auto}
+  .tech-card{
+    background:#1e293b;border:1px solid #334155;border-radius:12px;
+    padding:16px 18px;
+  }
+  .tech-card .tech-layer{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#64748b;margin-bottom:8px}
+  .tech-card .tech-main{font-size:15px;font-weight:700;color:#f1f5f9;margin-bottom:4px}
+  .tech-card .tech-alt{font-size:11px;color:#64748b}
+  .tech-card .tech-icon{font-size:24px;float:right;margin-top:-4px}
+</style>
+</head>
+<body>
+
+<h1>🏭 Factory ERP — System Architecture</h1>
+<p class="subtitle">Complete module connections and data flow diagram</p>
+
+<!-- ===== USER LAYER ===== -->
+<div class="layer">
+  <div class="layer-label">👥 User Interface Layer</div>
+  <div class="modules">
+    <div class="module blue">
+      <span class="m-icon">🔐</span>
+      <h3>Login & Auth</h3>
+      <p>User authentication & role-based access control</p>
+      <div class="features">
+        <div class="feat">JWT Token Auth</div>
+        <div class="feat">Department Roles</div>
+        <div class="feat">SSO Ready</div>
+      </div>
+    </div>
+    <div class="module blue">
+      <span class="m-icon">📊</span>
+      <h3>Dashboard</h3>
+      <p>KPIs, recent PO, notifications, quick access</p>
+      <div class="features">
+        <div class="feat">Real-time KPIs</div>
+        <div class="feat">Notifications</div>
+        <div class="feat">Charts</div>
+      </div>
+    </div>
+    <div class="module blue">
+      <span class="m-icon">📁</span>
+      <h3>Document Mgmt</h3>
+      <p>Search, open, preview PDF/images</p>
+      <div class="features">
+        <div class="feat">Multi-filter Search</div>
+        <div class="feat">PDF Preview</div>
+        <div class="feat">Folder Tree</div>
+      </div>
+    </div>
+    <div class="module blue">
+      <span class="m-icon">🗄️</span>
+      <h3>Archive</h3>
+      <p>Google Drive-style document storage</p>
+      <div class="features">
+        <div class="feat">Folder Structure</div>
+        <div class="feat">Quick Access</div>
+        <div class="feat">File Versioning</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ARROWS DOWN -->
+<div class="arrows">
+  <div class="arrow"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+  <div class="arrow"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+  <div class="arrow"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+</div>
+
+<!-- ===== BUSINESS LOGIC ===== -->
+<div class="layer">
+  <div class="layer-label">⚙️ Business Module Layer</div>
+  <div class="modules">
+    <div class="module green">
+      <span class="m-icon">📋</span>
+      <h3>Purchase Order</h3>
+      <p>Create, approve, track PO lifecycle</p>
+      <div class="features">
+        <div class="feat">PO Creation & Edit</div>
+        <div class="feat">Approval Workflow</div>
+        <div class="feat">PO-Doc Linking</div>
+        <div class="feat">Receive Tracking</div>
+      </div>
+    </div>
+    <div class="module amber">
+      <span class="m-icon">👥</span>
+      <h3>Supplier Mgmt</h3>
+      <p>Supplier profiles, contacts, history</p>
+      <div class="features">
+        <div class="feat">Supplier Database</div>
+        <div class="feat">Contact Management</div>
+        <div class="feat">PO History</div>
+        <div class="feat">Performance Score</div>
+      </div>
+    </div>
+    <div class="module purple">
+      <span class="m-icon">🏭</span>
+      <h3>Production</h3>
+      <p>Production orders linked to PO & stock</p>
+      <div class="features">
+        <div class="feat">Production Orders</div>
+        <div class="feat">Material Planning</div>
+        <div class="feat">PO Link</div>
+        <div class="feat">Progress Tracking</div>
+      </div>
+    </div>
+    <div class="module cyan">
+      <span class="m-icon">🏪</span>
+      <h3>Warehouse</h3>
+      <p>Stock levels, movements, low-stock alerts</p>
+      <div class="features">
+        <div class="feat">Real-time Stock</div>
+        <div class="feat">Stock Movements</div>
+        <div class="feat">Min-stock Alert</div>
+        <div class="feat">Multi-warehouse</div>
+      </div>
+    </div>
+    <div class="module teal">
+      <span class="m-icon">📦</span>
+      <h3>Barcode / QR</h3>
+      <p>Scan items for stock movement and doc ID</p>
+      <div class="features">
+        <div class="feat">QR Code Scan</div>
+        <div class="feat">Item Tracking</div>
+        <div class="feat">Doc Identification</div>
+        <div class="feat">Mobile Scan</div>
+      </div>
+    </div>
+    <div class="module red">
+      <span class="m-icon">🖨️</span>
+      <h3>Doc Scanning</h3>
+      <p>Physical document scanning and auto-link</p>
+      <div class="features">
+        <div class="feat">TWAIN Scanner</div>
+        <div class="feat">Auto OCR</div>
+        <div class="feat">Auto-classify</div>
+        <div class="feat">PO Auto-link</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ARROWS DOWN -->
+<div class="arrows">
+  <div class="arrow"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+  <div class="arrow"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+  <div class="arrow"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+</div>
+
+<!-- ===== DATA FLOW ===== -->
+<div class="layer">
+  <div class="layer-label">🔄 Key Data Flows</div>
+  <div class="flow">
+    <div class="flow-node">
+      <div class="fn-icon">👥</div>
+      <div class="fn-name">Supplier</div>
+      <div class="fn-sub">Profile + Contact</div>
+    </div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-node" style="border-color:#22c55e">
+      <div class="fn-icon">📋</div>
+      <div class="fn-name">Purchase Order</div>
+      <div class="fn-sub">Create + Approve</div>
+    </div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-node" style="border-color:#06b6d4">
+      <div class="fn-icon">🏪</div>
+      <div class="fn-name">Warehouse</div>
+      <div class="fn-sub">Receive + Stock</div>
+    </div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-node" style="border-color:#a855f7">
+      <div class="fn-icon">🏭</div>
+      <div class="fn-name">Production</div>
+      <div class="fn-sub">Use Material</div>
+    </div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-node" style="border-color:#f59e0b">
+      <div class="fn-icon">📦</div>
+      <div class="fn-name">Product</div>
+      <div class="fn-sub">Finish Goods</div>
+    </div>
+  </div>
+  <br/>
+  <div style="display:flex;justify-content:center;gap:24px;flex-wrap:wrap;margin-top:8px">
+    <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:#64748b">
+      <span style="width:20px;height:2px;background:#22c55e;display:inline-block"></span>
+      Document links throughout all steps
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:#64748b">
+      <span style="width:20px;height:2px;background:#3b82f6;display:inline-block"></span>
+      Barcode/QR tracks all physical items
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:#64748b">
+      <span style="width:20px;height:2px;background:#f59e0b;display:inline-block"></span>
+      Notifications on every status change
+    </div>
+  </div>
+</div>
+
+<!-- ARROWS DOWN -->
+<div class="arrows">
+  <div class="arrow"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+  <div class="arrow"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+</div>
+
+<!-- ===== DATABASE LAYER ===== -->
+<div class="layer">
+  <div class="layer-label">🗃️ Data Layer (PostgreSQL)</div>
+  <div class="db-area">
+    <div class="db-title">DATABASE TABLES</div>
+    <div class="tables-grid">
+      <div class="db-table"><div class="t-icon">👤</div><div class="t-name">users</div><div class="t-count">roles, auth</div></div>
+      <div class="db-table"><div class="t-icon">👥</div><div class="t-name">suppliers</div><div class="t-count">profiles</div></div>
+      <div class="db-table"><div class="t-icon">📋</div><div class="t-name">purchase_orders</div><div class="t-count">PO header</div></div>
+      <div class="db-table"><div class="t-icon">📦</div><div class="t-name">po_items</div><div class="t-count">line items</div></div>
+      <div class="db-table"><div class="t-icon">✅</div><div class="t-name">po_approvals</div><div class="t-count">workflow</div></div>
+      <div class="db-table"><div class="t-icon">📁</div><div class="t-name">documents</div><div class="t-count">metadata</div></div>
+      <div class="db-table"><div class="t-icon">🗂️</div><div class="t-name">doc_folders</div><div class="t-count">structure</div></div>
+      <div class="db-table"><div class="t-icon">🔑</div><div class="t-name">items</div><div class="t-count">material master</div></div>
+      <div class="db-table"><div class="t-icon">🏪</div><div class="t-name">stock</div><div class="t-count">quantities</div></div>
+      <div class="db-table"><div class="t-icon">🔄</div><div class="t-name">stock_movements</div><div class="t-count">in/out log</div></div>
+      <div class="db-table"><div class="t-icon">🏭</div><div class="t-name">production_orders</div><div class="t-count">prod mgmt</div></div>
+      <div class="db-table"><div class="t-icon">🔔</div><div class="t-name">notifications</div><div class="t-count">alerts</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ARROWS DOWN -->
+<div class="arrows">
+  <div class="arrow"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+  <div class="arrow"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+</div>
+
+<!-- ===== INTEGRATION LAYER ===== -->
+<div class="layer">
+  <div class="layer-label">🔗 External Integrations</div>
+  <div class="integration-row">
+    <div class="int-card">
+      <h4>🖨️ Document Scanning</h4>
+      <div class="int-item"><span class="int-dot green"></span>TWAIN / WIA Scanner API</div>
+      <div class="int-item"><span class="int-dot blue"></span>Tesseract OCR Engine</div>
+      <div class="int-item"><span class="int-dot amber"></span>Auto-classify by text</div>
+      <div class="int-item"><span class="int-dot green"></span>Auto-link to PO number</div>
+    </div>
+    <div class="int-card">
+      <h4>📦 Barcode / QR System</h4>
+      <div class="int-item"><span class="int-dot green"></span>ZXing Barcode Library</div>
+      <div class="int-item"><span class="int-dot blue"></span>QR Code Generator</div>
+      <div class="int-item"><span class="int-dot amber"></span>Mobile camera scan</div>
+      <div class="int-item"><span class="int-dot green"></span>Stock movement trigger</div>
+    </div>
+    <div class="int-card">
+      <h4>💾 File Storage</h4>
+      <div class="int-item"><span class="int-dot green"></span>MinIO (self-hosted S3)</div>
+      <div class="int-item"><span class="int-dot blue"></span>PDF.js viewer</div>
+      <div class="int-item"><span class="int-dot amber"></span>File versioning</div>
+      <div class="int-item"><span class="int-dot green"></span>Auto backup policy</div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

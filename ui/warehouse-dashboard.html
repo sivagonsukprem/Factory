@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Factory ERP — Warehouse Dashboard</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:'Segoe UI',system-ui,sans-serif;background:#f1f5f9;color:#1e293b;display:flex;min-height:100vh}
+  .sidebar{width:220px;background:#0f172a;color:#cbd5e1;flex-shrink:0;display:flex;flex-direction:column;position:fixed;top:0;left:0;height:100vh}
+  .sidebar-logo{padding:18px 16px;border-bottom:1px solid #1e293b;display:flex;align-items:center;gap:10px}
+  .sidebar-logo .icon{width:36px;height:36px;background:linear-gradient(135deg,#059669,#0891b2);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px}
+  .sidebar-logo span{font-size:13px;font-weight:700;color:#f1f5f9}
+  .sidebar-logo small{font-size:10px;color:#64748b;display:block}
+  nav{padding:12px 0;flex:1;overflow-y:auto}
+  .nav-section{padding:4px 14px;font-size:10px;font-weight:700;color:#475569;letter-spacing:1px;text-transform:uppercase;margin-top:10px}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:9px 16px;cursor:pointer;font-size:13px;color:#94a3b8;border-left:3px solid transparent;transition:all .15s}
+  .nav-item:hover{background:#1e293b;color:#e2e8f0}
+  .nav-item.active{background:#052e16;color:#4ade80;border-left-color:#22c55e;font-weight:600}
+  .sidebar-footer{padding:14px 16px;border-top:1px solid #1e293b}
+  .user-chip{display:flex;align-items:center;gap:10px}
+  .avatar{width:32px;height:32px;background:linear-gradient(135deg,#059669,#0891b2);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff}
+  .main{margin-left:220px;flex:1;display:flex;flex-direction:column}
+  .topbar{background:#fff;padding:0 24px;height:56px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #e2e8f0;position:sticky;top:0;z-index:50;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+  .topbar h2{font-size:17px;font-weight:700}
+  .topbar-right{display:flex;align-items:center;gap:10px}
+  .badge-live{background:#dcfce7;color:#166534;font-size:11px;padding:3px 10px;border-radius:20px;font-weight:700;display:flex;align-items:center;gap:5px}
+  .badge-live::before{content:'';width:6px;height:6px;border-radius:50%;background:#22c55e;animation:pulse 1.5s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+  .btn-sm{background:#f1f5f9;color:#374151;border:1.5px solid #e2e8f0;padding:6px 14px;border-radius:8px;font-size:12px;cursor:pointer;font-weight:500}
+  .btn-green{background:linear-gradient(135deg,#059669,#0891b2);color:#fff;border:none;padding:8px 16px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer}
+  .content{padding:20px;flex:1}
+
+  /* KPI */
+  .kpi-row{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:20px}
+  .kpi{background:#fff;border-radius:12px;padding:16px;box-shadow:0 1px 4px rgba(0,0,0,.06);border:1px solid #f1f5f9;display:flex;align-items:center;gap:14px}
+  .kpi-icon{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+  .kpi-info .kv{font-size:22px;font-weight:800;color:#0f172a;line-height:1}
+  .kpi-info .kl{font-size:11px;color:#64748b;margin-top:3px}
+  .kpi-info .kt{font-size:10px;margin-top:3px}
+  .kt.up{color:#16a34a} .kt.warn{color:#d97706} .kt.down{color:#dc2626}
+
+  /* GRID LAYOUTS */
+  .grid-2{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;margin-bottom:16px}
+  .grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:16px}
+  .grid-2b{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+  .card{background:#fff;border-radius:12px;padding:18px;box-shadow:0 1px 4px rgba(0,0,0,.06);border:1px solid #f1f5f9}
+  .card-head{font-size:13px;font-weight:700;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between}
+  .btn-link{font-size:11px;color:#3b82f6;background:#eff6ff;border:none;padding:3px 8px;border-radius:6px;cursor:pointer;font-weight:500}
+
+  /* STOCK TABLE */
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th{text-align:left;padding:8px 10px;color:#64748b;font-weight:600;font-size:10px;text-transform:uppercase;letter-spacing:.5px;background:#fafafa;border-bottom:1px solid #f1f5f9}
+  td{padding:10px 10px;border-bottom:1px solid #f8fafc;color:#374151;vertical-align:middle}
+  tr:last-child td{border-bottom:none}
+  tr:hover td{background:#f8fafc}
+  .stock-bar-wrap{display:flex;align-items:center;gap:8px}
+  .stock-bar{flex:1;height:6px;background:#f1f5f9;border-radius:3px;overflow:hidden;min-width:60px}
+  .stock-fill{height:100%;border-radius:3px}
+  .stock-pct{font-size:10px;color:#94a3b8;min-width:28px}
+  .badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:600}
+  .badge.ok{background:#dcfce7;color:#166534}
+  .badge.low{background:#fef9c3;color:#854d0e}
+  .badge.critical{background:#fee2e2;color:#991b1b}
+  .badge.pending{background:#dbeafe;color:#1e40af}
+  .badge.confirmed{background:#dcfce7;color:#166534}
+  .badge.qc{background:#f3e8ff;color:#6b21a8}
+
+  /* GRN QUEUE */
+  .grn-item{display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-bottom:1px solid #f8fafc}
+  .grn-item:last-child{border-bottom:none}
+  .grn-icon{width:36px;height:36px;border-radius:8px;background:#f0fdf4;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+  .grn-info{flex:1}
+  .grn-title{font-size:12px;font-weight:700;color:#1e293b}
+  .grn-sub{font-size:11px;color:#64748b;margin-top:2px}
+  .grn-meta{display:flex;gap:8px;margin-top:5px;flex-wrap:wrap}
+  .grn-actions{display:flex;gap:6px;flex-shrink:0}
+  .btn-action{font-size:11px;padding:4px 10px;border-radius:6px;cursor:pointer;font-weight:600;border:none}
+  .btn-receive{background:#dcfce7;color:#166534}
+  .btn-qc{background:#f3e8ff;color:#6b21a8}
+  .btn-view{background:#f1f5f9;color:#374151;border:1px solid #e2e8f0}
+
+  /* PUTAWAY */
+  .putaway-item{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #f8fafc;font-size:12px}
+  .putaway-item:last-child{border-bottom:none}
+  .loc-badge{background:#eff6ff;color:#1d4ed8;border-radius:6px;padding:3px 8px;font-size:11px;font-weight:700;font-family:monospace}
+  .putaway-info{flex:1}
+  .putaway-name{font-weight:600;color:#1e293b}
+  .putaway-sub{font-size:10px;color:#94a3b8;margin-top:1px}
+  .btn-scan{background:#eff6ff;color:#1d4ed8;border:1.5px solid #bfdbfe;border-radius:6px;padding:4px 10px;font-size:11px;font-weight:600;cursor:pointer}
+
+  /* BARCODE PANEL */
+  .barcode-panel{
+    background:linear-gradient(135deg,#0f172a,#1e293b);
+    border-radius:12px;padding:20px;color:#f1f5f9;
+    display:flex;flex-direction:column;gap:14px;
+  }
+  .barcode-panel h3{font-size:13px;font-weight:700;display:flex;align-items:center;gap:8px}
+  .scan-input-wrap{display:flex;gap:8px}
+  .scan-input{
+    flex:1;background:#0f172a;border:2px solid #334155;border-radius:8px;
+    padding:10px 14px;color:#f1f5f9;font-size:14px;font-family:monospace;outline:none;
+  }
+  .scan-input:focus{border-color:#22c55e}
+  .scan-input::placeholder{color:#475569}
+  .btn-scan-go{background:#22c55e;color:#fff;border:none;padding:10px 16px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer}
+  .scan-result{background:#052e16;border:1px solid #166534;border-radius:8px;padding:12px 14px}
+  .scan-result .sr-label{font-size:10px;color:#4ade80;font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+  .scan-result .sr-val{font-size:13px;color:#f1f5f9;font-weight:600}
+  .scan-result .sr-sub{font-size:11px;color:#64748b;margin-top:2px}
+  .quick-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .qa-btn{
+    background:#1e293b;border:1px solid #334155;border-radius:8px;
+    padding:10px 12px;font-size:12px;color:#94a3b8;cursor:pointer;
+    display:flex;align-items:center;gap:8px;transition:all .15s;
+  }
+  .qa-btn:hover{background:#334155;color:#f1f5f9}
+
+  /* ZONE MAP */
+  .zone-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  .zone-card{
+    background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:10px;
+    padding:14px;text-align:center;
+  }
+  .zone-card .z-icon{font-size:28px;margin-bottom:6px}
+  .zone-card .z-name{font-size:12px;font-weight:700;color:#1e293b;margin-bottom:4px}
+  .zone-card .z-cap{font-size:11px;color:#64748b}
+  .zone-card .z-bar{height:6px;background:#e2e8f0;border-radius:3px;margin-top:8px;overflow:hidden}
+  .zone-card .z-fill{height:100%;border-radius:3px}
+
+  /* MOVEMENT LOG */
+  .mov-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #f8fafc;font-size:12px}
+  .mov-item:last-child{border-bottom:none}
+  .mov-type{width:28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+  .mov-in{background:#dcfce7}
+  .mov-out{background:#fee2e2}
+  .mov-adj{background:#fef9c3}
+  .mov-info{flex:1}
+  .mov-name{font-weight:600;color:#1e293b}
+  .mov-ref{font-size:10px;color:#94a3b8}
+  .mov-qty{font-weight:700;min-width:60px;text-align:right}
+  .mov-qty.in{color:#16a34a}
+  .mov-qty.out{color:#dc2626}
+  .mov-time{font-size:10px;color:#94a3b8;min-width:55px;text-align:right}
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="icon">🏪</div>
+    <div>
+      <span>Factory ERP</span>
+      <small>Warehouse Module</small>
+    </div>
+  </div>
+  <nav>
+    <div class="nav-section">Warehouse</div>
+    <div class="nav-item active"><span>📊</span> WH Dashboard</div>
+    <div class="nav-item"><span>🧱</span> Raw Material Stock</div>
+    <div class="nav-item"><span>📦</span> Finished Goods Stock</div>
+    <div class="nav-item"><span>🚚</span> GRN / Receiving</div>
+    <div class="nav-item"><span>📍</span> Putaway Tasks</div>
+    <div class="nav-item"><span>📤</span> Issue to Production</div>
+    <div class="nav-item"><span>🔄</span> Stock Movements</div>
+    <div class="nav-item"><span>📦</span> Barcode / QR Scan</div>
+    <div class="nav-item"><span>🔢</span> Stock Count</div>
+    <div class="nav-section">Shared</div>
+    <div class="nav-item"><span>📋</span> Purchase Orders</div>
+    <div class="nav-item"><span>🔄</span> WIP Status</div>
+    <div class="nav-item"><span>🔔</span> Alerts</div>
+    <div class="nav-section">Reports</div>
+    <div class="nav-item"><span>📊</span> Stock Report</div>
+    <div class="nav-item"><span>📈</span> Movement Report</div>
+    <div class="nav-item"><span>⚙️</span> Settings</div>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="user-chip">
+      <div class="avatar">W</div>
+      <div>
+        <div style="color:#e2e8f0;font-size:13px;font-weight:600">Warehouse User</div>
+        <div style="font-size:11px;color:#475569">Warehouse Dept.</div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<div class="main">
+  <div class="topbar">
+    <h2>🏪 Warehouse Dashboard</h2>
+    <div class="topbar-right">
+      <span class="badge-live">LIVE</span>
+      <span style="font-size:12px;color:#64748b">Tue, 8 Apr 2026 · 14:30</span>
+      <button class="btn-sm">🔃 Refresh</button>
+      <button class="btn-green">📦 New GRN</button>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- KPI -->
+    <div class="kpi-row">
+      <div class="kpi">
+        <div class="kpi-icon" style="background:#f0fdf4">🧱</div>
+        <div class="kpi-info">
+          <div class="kv">248</div>
+          <div class="kl">Raw Material Items</div>
+          <div class="kt warn">⚠ 5 low stock</div>
+        </div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-icon" style="background:#eff6ff">📦</div>
+        <div class="kpi-info">
+          <div class="kv">156</div>
+          <div class="kl">Finished Goods Units</div>
+          <div class="kt up">↑ +24 today</div>
+        </div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-icon" style="background:#fef9c3">🚚</div>
+        <div class="kpi-info">
+          <div class="kv">3</div>
+          <div class="kl">Pending GRN</div>
+          <div class="kt warn">Awaiting receive</div>
+        </div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-icon" style="background:#f3e8ff">📍</div>
+        <div class="kpi-info">
+          <div class="kv">7</div>
+          <div class="kl">Putaway Tasks</div>
+          <div class="kt up">4 completed</div>
+        </div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-icon" style="background:#fee2e2">⚠️</div>
+        <div class="kpi-info">
+          <div class="kv">5</div>
+          <div class="kl">Low Stock Alerts</div>
+          <div class="kt down">Auto-RFQ sent</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ROW 1: Stock Table + Barcode Panel -->
+    <div class="grid-2">
+
+      <!-- RAW MATERIAL STOCK -->
+      <div class="card">
+        <div class="card-head">🧱 Raw Material Stock — Zone A <button class="btn-link">View All →</button></div>
+        <table>
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Code</th>
+              <th>Stock Level</th>
+              <th>Qty</th>
+              <th>Min</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Steel Plate 5mm</strong></td>
+              <td style="color:#94a3b8;font-size:10px">MAT-0042</td>
+              <td>
+                <div class="stock-bar-wrap">
+                  <div class="stock-bar"><div class="stock-fill" style="width:50%;background:#ef4444"></div></div>
+                  <span class="stock-pct">50%</span>
+                </div>
+              </td>
+              <td><strong style="color:#dc2626">25</strong></td>
+              <td style="color:#94a3b8">50</td>
+              <td><span class="badge critical">Critical</span></td>
+            </tr>
+            <tr>
+              <td><strong>Bolt Set M8</strong></td>
+              <td style="color:#94a3b8;font-size:10px">MAT-0078</td>
+              <td>
+                <div class="stock-bar-wrap">
+                  <div class="stock-bar"><div class="stock-fill" style="width:30%;background:#f59e0b"></div></div>
+                  <span class="stock-pct">30%</span>
+                </div>
+              </td>
+              <td><strong style="color:#d97706">150</strong></td>
+              <td style="color:#94a3b8">500</td>
+              <td><span class="badge low">Low</span></td>
+            </tr>
+            <tr>
+              <td><strong>Bearing 6205</strong></td>
+              <td style="color:#94a3b8;font-size:10px">MAT-0091</td>
+              <td>
+                <div class="stock-bar-wrap">
+                  <div class="stock-bar"><div class="stock-fill" style="width:40%;background:#ef4444"></div></div>
+                  <span class="stock-pct">40%</span>
+                </div>
+              </td>
+              <td><strong style="color:#dc2626">8</strong></td>
+              <td style="color:#94a3b8">20</td>
+              <td><span class="badge critical">Critical</span></td>
+            </tr>
+            <tr>
+              <td><strong>Lubricant 5L</strong></td>
+              <td style="color:#94a3b8;font-size:10px">MAT-0015</td>
+              <td>
+                <div class="stock-bar-wrap">
+                  <div class="stock-bar"><div class="stock-fill" style="width:75%;background:#22c55e"></div></div>
+                  <span class="stock-pct">75%</span>
+                </div>
+              </td>
+              <td><strong style="color:#16a34a">15</strong></td>
+              <td style="color:#94a3b8">10</td>
+              <td><span class="badge ok">OK</span></td>
+            </tr>
+            <tr>
+              <td><strong>O-Ring 80mm</strong></td>
+              <td style="color:#94a3b8;font-size:10px">MAT-0033</td>
+              <td>
+                <div class="stock-bar-wrap">
+                  <div class="stock-bar"><div class="stock-fill" style="width:50%;background:#f59e0b"></div></div>
+                  <span class="stock-pct">50%</span>
+                </div>
+              </td>
+              <td><strong style="color:#d97706">15</strong></td>
+              <td style="color:#94a3b8">30</td>
+              <td><span class="badge low">Low</span></td>
+            </tr>
+            <tr>
+              <td><strong>Hex Bolt M10</strong></td>
+              <td style="color:#94a3b8;font-size:10px">MAT-0055</td>
+              <td>
+                <div class="stock-bar-wrap">
+                  <div class="stock-bar"><div class="stock-fill" style="width:85%;background:#22c55e"></div></div>
+                  <span class="stock-pct">85%</span>
+                </div>
+              </td>
+              <td><strong style="color:#16a34a">850</strong></td>
+              <td style="color:#94a3b8">100</td>
+              <td><span class="badge ok">OK</span></td>
+            </tr>
+            <tr>
+              <td><strong>Shaft 25mm SS</strong></td>
+              <td style="color:#94a3b8;font-size:10px">MAT-0067</td>
+              <td>
+                <div class="stock-bar-wrap">
+                  <div class="stock-bar"><div class="stock-fill" style="width:92%;background:#22c55e"></div></div>
+                  <span class="stock-pct">92%</span>
+                </div>
+              </td>
+              <td><strong style="color:#16a34a">46</strong></td>
+              <td style="color:#94a3b8">10</td>
+              <td><span class="badge ok">OK</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- BARCODE SCAN PANEL -->
+      <div class="barcode-panel">
+        <h3>📦 Barcode / QR Scanner</h3>
+        <div class="scan-input-wrap">
+          <input class="scan-input" type="text" placeholder="Scan barcode or enter item code..." value="MAT-0042-SP2604"/>
+          <button class="btn-scan-go">SCAN</button>
+        </div>
+        <div class="scan-result">
+          <div class="sr-label">✅ Item Found</div>
+          <div class="sr-val">Steel Plate 5mm</div>
+          <div class="sr-sub">Code: MAT-0042 · Lot: SP2604 · Zone A · Bin: A-03-05</div>
+          <div class="sr-sub" style="margin-top:4px">Current Stock: <strong style="color:#4ade80">25 pcs</strong> · Min: 50 pcs ⚠</div>
+        </div>
+        <div style="font-size:11px;color:#475569;font-weight:700;text-transform:uppercase;letter-spacing:.5px">Quick Actions</div>
+        <div class="quick-actions">
+          <div class="qa-btn">📥 <span>Stock In (GRN)</span></div>
+          <div class="qa-btn">📤 <span>Issue to Production</span></div>
+          <div class="qa-btn">🔄 <span>Transfer Location</span></div>
+          <div class="qa-btn">📋 <span>View Movement Log</span></div>
+          <div class="qa-btn">🔢 <span>Stock Count / Adjust</span></div>
+          <div class="qa-btn">🏷️ <span>Print New Label</span></div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ROW 2: GRN Queue + Putaway -->
+    <div class="grid-2b">
+
+      <!-- GRN RECEIVING QUEUE -->
+      <div class="card">
+        <div class="card-head">🚚 GRN Receiving Queue <button class="btn-link">View All →</button></div>
+
+        <div class="grn-item">
+          <div class="grn-icon">🚚</div>
+          <div class="grn-info">
+            <div class="grn-title">GRN-2026-0092 — ABC Manufacturing</div>
+            <div class="grn-sub">PO-2026-10046 · Bolt M8 × 500 pcs</div>
+            <div class="grn-meta">
+              <span class="badge pending">Awaiting Receive</span>
+              <span style="font-size:10px;color:#94a3b8">ETA: Today 15:00</span>
+            </div>
+          </div>
+          <div class="grn-actions">
+            <button class="btn-action btn-receive">✅ Receive</button>
+            <button class="btn-action btn-view">View</button>
+          </div>
+        </div>
+
+        <div class="grn-item">
+          <div class="grn-icon" style="background:#f3e8ff">🔬</div>
+          <div class="grn-info">
+            <div class="grn-title">GRN-2026-0091 — XYZ Trading</div>
+            <div class="grn-sub">PO-2026-10044 · O-Ring 80mm × 200 pcs</div>
+            <div class="grn-meta">
+              <span class="badge qc">QC Inspection</span>
+              <span style="font-size:10px;color:#94a3b8">Received 11:30</span>
+            </div>
+          </div>
+          <div class="grn-actions">
+            <button class="btn-action btn-qc">🔬 QC Check</button>
+            <button class="btn-action btn-view">View</button>
+          </div>
+        </div>
+
+        <div class="grn-item">
+          <div class="grn-icon" style="background:#dcfce7">✅</div>
+          <div class="grn-info">
+            <div class="grn-title">GRN-2026-0089 — ABC Manufacturing</div>
+            <div class="grn-sub">PO-2026-10045 · Steel Plate + Lubricant</div>
+            <div class="grn-meta">
+              <span class="badge confirmed">Confirmed ✅</span>
+              <span style="font-size:10px;color:#94a3b8">Apr 07 · AP Auto-created</span>
+            </div>
+          </div>
+          <div class="grn-actions">
+            <button class="btn-action btn-view">View GRN</button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- PUTAWAY TASKS -->
+      <div class="card">
+        <div class="card-head">📍 Putaway Tasks <span style="font-size:11px;background:#fef9c3;color:#854d0e;padding:2px 8px;border-radius:20px;font-weight:600">3 pending</span></div>
+
+        <div class="putaway-item">
+          <div class="loc-badge">A-03-05</div>
+          <div class="putaway-info">
+            <div class="putaway-name">Steel Plate 5mm (25 pcs)</div>
+            <div class="putaway-sub">Lot: SP2604 · From GRN-0089 · Zone A Raw Material</div>
+          </div>
+          <button class="btn-scan">📦 Putaway</button>
+        </div>
+
+        <div class="putaway-item">
+          <div class="loc-badge">A-07-12</div>
+          <div class="putaway-info">
+            <div class="putaway-name">Lubricant 5L (20 cans)</div>
+            <div class="putaway-sub">Lot: LB2604 · From GRN-0089 · Zone A Chemical</div>
+          </div>
+          <button class="btn-scan">📦 Putaway</button>
+        </div>
+
+        <div class="putaway-item" style="opacity:.5">
+          <div class="loc-badge" style="background:#dcfce7;color:#166534">C-01-03</div>
+          <div class="putaway-info">
+            <div class="putaway-name">Motor Casing MC8 (12 pcs) ✅</div>
+            <div class="putaway-sub">From PROD-0498 WIP Transfer · Zone C FG</div>
+          </div>
+          <span style="font-size:11px;color:#16a34a;font-weight:600">Done</span>
+        </div>
+
+        <div class="putaway-item" style="opacity:.5">
+          <div class="loc-badge" style="background:#dcfce7;color:#166534">C-01-04</div>
+          <div class="putaway-info">
+            <div class="putaway-name">End Cap EC-Series (48 pcs) ✅</div>
+            <div class="putaway-sub">From PROD-0496 WIP Transfer · Zone C FG</div>
+          </div>
+          <span style="font-size:11px;color:#16a34a;font-weight:600">Done</span>
+        </div>
+
+        <div class="putaway-item">
+          <div class="loc-badge" style="background:#f3e8ff;color:#6b21a8">QC-01</div>
+          <div class="putaway-info">
+            <div class="putaway-name">O-Ring 80mm (200 pcs) — QC Hold</div>
+            <div class="putaway-sub">From GRN-0091 · Awaiting QC result</div>
+          </div>
+          <button class="btn-scan" style="background:#f3e8ff;color:#6b21a8;border-color:#e9d5ff">🔬 QC</button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ROW 3: Zone Map + Movement Log -->
+    <div class="grid-2b">
+
+      <!-- WAREHOUSE ZONE MAP -->
+      <div class="card">
+        <div class="card-head">🗺️ Warehouse Zones — Capacity</div>
+        <div class="zone-grid">
+          <div class="zone-card">
+            <div class="z-icon">🧱</div>
+            <div class="z-name">Zone A — Raw Material</div>
+            <div class="z-cap">248 / 400 items · 62% full</div>
+            <div class="z-bar"><div class="z-fill" style="width:62%;background:#3b82f6"></div></div>
+          </div>
+          <div class="zone-card">
+            <div class="z-icon">🔄</div>
+            <div class="z-name">Zone B — WIP Staging</div>
+            <div class="z-cap">7 orders · 35% full</div>
+            <div class="z-bar"><div class="z-fill" style="width:35%;background:#a855f7"></div></div>
+          </div>
+          <div class="zone-card">
+            <div class="z-icon">📦</div>
+            <div class="z-name">Zone C — Finished Goods</div>
+            <div class="z-cap">156 / 500 units · 31% full</div>
+            <div class="z-bar"><div class="z-fill" style="width:31%;background:#22c55e"></div></div>
+          </div>
+          <div class="zone-card" style="border-color:#fde68a">
+            <div class="z-icon">🔬</div>
+            <div class="z-name">Zone D — QC Hold</div>
+            <div class="z-cap">200 pcs O-Ring · In inspection</div>
+            <div class="z-bar"><div class="z-fill" style="width:15%;background:#f59e0b"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MOVEMENT LOG -->
+      <div class="card">
+        <div class="card-head">🔄 Recent Stock Movements <button class="btn-link">Full Log →</button></div>
+
+        <div class="mov-item">
+          <div class="mov-type mov-in">📥</div>
+          <div class="mov-info">
+            <div class="mov-name">Steel Plate 5mm</div>
+            <div class="mov-ref">GRN-0089 · Zone A · Lot SP2604</div>
+          </div>
+          <div class="mov-qty in">+25 pcs</div>
+          <div class="mov-time">11:00</div>
+        </div>
+
+        <div class="mov-item">
+          <div class="mov-type mov-out">📤</div>
+          <div class="mov-info">
+            <div class="mov-name">Bearing 6205</div>
+            <div class="mov-ref">PROD-0509 Material Issue · Stage 2</div>
+          </div>
+          <div class="mov-qty out">-4 pcs</div>
+          <div class="mov-time">10:30</div>
+        </div>
+
+        <div class="mov-item">
+          <div class="mov-type mov-in">📥</div>
+          <div class="mov-info">
+            <div class="mov-name">Motor Casing MC8</div>
+            <div class="mov-ref">WIP Transfer PROD-0498 → Zone C FG</div>
+          </div>
+          <div class="mov-qty in">+12 pcs</div>
+          <div class="mov-time">10:15</div>
+        </div>
+
+        <div class="mov-item">
+          <div class="mov-type mov-out">📤</div>
+          <div class="mov-info">
+            <div class="mov-name">Lubricant 5L</div>
+            <div class="mov-ref">PROD-0505 Material Issue · Stage 1</div>
+          </div>
+          <div class="mov-qty out">-3 cans</div>
+          <div class="mov-time">09:45</div>
+        </div>
+
+        <div class="mov-item">
+          <div class="mov-type mov-in">📥</div>
+          <div class="mov-info">
+            <div class="mov-name">End Cap EC-Series</div>
+            <div class="mov-ref">WIP Transfer PROD-0496 → Zone C FG</div>
+          </div>
+          <div class="mov-qty in">+48 pcs</div>
+          <div class="mov-time">09:00</div>
+        </div>
+
+        <div class="mov-item">
+          <div class="mov-type mov-adj">🔢</div>
+          <div class="mov-info">
+            <div class="mov-name">O-Ring 80mm</div>
+            <div class="mov-ref">Stock count adjustment · Variance -3</div>
+          </div>
+          <div class="mov-qty out">-3 pcs</div>
+          <div class="mov-time">08:30</div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</div>
+
+</body>
+</html>

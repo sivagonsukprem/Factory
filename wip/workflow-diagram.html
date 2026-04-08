@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Factory ERP — WIP Automation Workflow</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:'Segoe UI',system-ui,sans-serif;background:#060f1e;color:#e2e8f0;min-height:100vh;padding:36px 28px}
+
+  h1{font-size:24px;font-weight:800;text-align:center;color:#f1f5f9;margin-bottom:6px}
+  .sub{text-align:center;font-size:13px;color:#475569;margin-bottom:44px}
+
+  /* SECTION */
+  .section{margin-bottom:48px}
+  .section-title{
+    font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;
+    color:#3b82f6;margin-bottom:18px;display:flex;align-items:center;gap:10px;
+  }
+  .section-title::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,#1e3a5f,transparent)}
+
+  /* MAIN FLOW BAND */
+  .flow-band{
+    display:flex;align-items:stretch;gap:0;overflow-x:auto;padding-bottom:4px;
+  }
+  .flow-stage{
+    background:#0f2236;border:1px solid #1e3a5f;
+    min-width:148px;flex:1;padding:16px 14px;
+    display:flex;flex-direction:column;align-items:center;text-align:center;
+    position:relative;
+  }
+  .flow-stage:first-child{border-radius:14px 0 0 14px}
+  .flow-stage:last-child{border-radius:0 14px 14px 0}
+  .flow-stage .stage-icon{font-size:30px;margin-bottom:8px}
+  .flow-stage .stage-name{font-size:12px;font-weight:700;color:#f1f5f9;margin-bottom:4px}
+  .flow-stage .stage-sub{font-size:10px;color:#64748b;line-height:1.5}
+  .flow-stage .stage-badge{
+    margin-top:8px;font-size:10px;padding:2px 8px;border-radius:20px;font-weight:600;
+  }
+  /* arrow between stages */
+  .flow-arrow{
+    display:flex;align-items:center;color:#1e3a5f;font-size:22px;padding:0 4px;
+    flex-shrink:0;align-self:center;
+  }
+
+  /* COLOR BANDS */
+  .stage-raw{border-top:3px solid #f59e0b}
+  .stage-req{border-top:3px solid #3b82f6}
+  .stage-prod{border-top:3px solid #a855f7}
+  .stage-wip{border-top:3px solid #06b6d4}
+  .stage-fg{border-top:3px solid #22c55e}
+  .stage-sales{border-top:3px solid #ec4899}
+
+  /* AUTOMATION FLOW */
+  .auto-flow{display:flex;flex-direction:column;gap:0;max-width:900px;margin:0 auto}
+  .auto-row{
+    display:grid;grid-template-columns:200px 1fr;gap:0;
+    border-bottom:1px solid #0f1e2e;
+  }
+  .auto-row:last-child{border-bottom:none}
+  .auto-trigger{
+    background:#0d1b2a;padding:16px 18px;
+    display:flex;flex-direction:column;justify-content:center;
+    border-right:1px solid #1e293b;
+  }
+  .auto-trigger .trig-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:#3b82f6;margin-bottom:4px}
+  .auto-trigger .trig-text{font-size:12px;color:#94a3b8;line-height:1.5}
+  .auto-steps{
+    padding:14px 18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  }
+  .auto-step{
+    background:#0f2236;border:1px solid #1e3a5f;border-radius:8px;
+    padding:8px 12px;font-size:11px;color:#94a3b8;
+    display:flex;flex-direction:column;align-items:center;text-align:center;
+    min-width:90px;
+  }
+  .auto-step .as-icon{font-size:16px;margin-bottom:4px}
+  .auto-step .as-name{font-weight:600;color:#e2e8f0;font-size:11px}
+  .auto-step .as-auto{
+    font-size:9px;margin-top:3px;padding:1px 6px;border-radius:20px;
+  }
+  .as-auto.auto{background:#052e16;color:#4ade80}
+  .as-auto.manual{background:#1e1b4b;color:#818cf8}
+  .step-arrow{color:#334155;font-size:16px;flex-shrink:0}
+
+  /* RECEIVING FLOW */
+  .recv-flow{display:flex;gap:0;max-width:900px;margin:0 auto;flex-wrap:wrap}
+  .recv-step{
+    background:#0f2236;border:1px solid #1e3a5f;
+    flex:1;min-width:130px;padding:16px 12px;text-align:center;
+    position:relative;
+  }
+  .recv-step:first-child{border-radius:12px 0 0 12px}
+  .recv-step:last-child{border-radius:0 12px 12px 0}
+  .recv-step .rs-icon{font-size:26px;margin-bottom:8px}
+  .recv-step .rs-name{font-size:12px;font-weight:700;color:#f1f5f9;margin-bottom:4px}
+  .recv-step .rs-sub{font-size:10px;color:#64748b;line-height:1.5}
+  .recv-step .rs-doc{
+    margin-top:8px;font-size:9px;padding:2px 6px;border-radius:4px;
+    background:#0d1b2a;border:1px solid #1e293b;color:#64748b;
+  }
+  .recv-arr{display:flex;align-items:center;color:#1e3a5f;font-size:20px;padding:0 6px;align-self:center;flex-shrink:0}
+
+  /* WIP STAGES */
+  .wip-stages{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;max-width:900px;margin:0 auto}
+  .wip-card{
+    background:#0f2236;border:1px solid #1e3a5f;border-radius:12px;
+    padding:16px 14px;text-align:center;position:relative;
+  }
+  .wip-card::before{
+    content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:12px 12px 0 0;
+  }
+  .wip-card.s1::before{background:#f59e0b}
+  .wip-card.s2::before{background:#3b82f6}
+  .wip-card.s3::before{background:#a855f7}
+  .wip-card.s4::before{background:#06b6d4}
+  .wip-card.s5::before{background:#22c55e}
+  .wip-card .wc-num{
+    width:28px;height:28px;border-radius:50%;background:#1e293b;
+    display:flex;align-items:center;justify-content:center;
+    font-size:12px;font-weight:800;margin:0 auto 10px;color:#94a3b8;
+  }
+  .wip-card .wc-icon{font-size:28px;margin-bottom:8px}
+  .wip-card .wc-name{font-size:12px;font-weight:700;color:#f1f5f9;margin-bottom:6px}
+  .wip-card .wc-tasks{text-align:left;margin-top:8px}
+  .wip-task{font-size:10px;color:#64748b;padding:3px 0;display:flex;align-items:center;gap:5px}
+  .wip-task::before{content:'·';color:#3b82f6}
+  .wip-card .wc-doc{
+    margin-top:10px;font-size:9px;background:#0d1b2a;border:1px solid #1e293b;
+    color:#475569;padding:3px 8px;border-radius:4px;
+  }
+
+  /* ACCOUNTING FLOW */
+  .acc-flow{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;max-width:900px;margin:0 auto}
+  .acc-card{
+    background:#0f2236;border:1px solid #1e3a5f;border-radius:12px;padding:16px 14px;
+  }
+  .acc-card h4{font-size:12px;font-weight:700;color:#f1f5f9;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+  .acc-item{font-size:11px;color:#64748b;padding:3px 0;display:flex;align-items:center;gap:5px}
+  .acc-item::before{content:'→';color:#3b82f6;font-size:10px}
+  .acc-badge{display:inline-block;font-size:9px;padding:1px 6px;border-radius:20px;margin-top:6px;font-weight:600}
+  .acc-badge.auto{background:#052e16;color:#4ade80}
+  .acc-badge.alert{background:#431407;color:#fb923c}
+
+  /* LEGEND */
+  .legend{display:flex;gap:20px;flex-wrap:wrap;justify-content:center;margin-top:16px}
+  .leg-item{display:flex;align-items:center;gap:6px;font-size:11px;color:#64748b}
+  .leg-dot{width:10px;height:10px;border-radius:2px}
+</style>
+</head>
+<body>
+
+<h1>🏭 ERP Automation Workflow</h1>
+<p class="sub">Manufacturing Flow · WIP Tracking · Auto-document Generation · Accounting Integration</p>
+
+<!-- ====== SECTION 1: MAIN MANUFACTURING FLOW ====== -->
+<div class="section">
+  <div class="section-title">1 · End-to-End Manufacturing Flow</div>
+  <div class="flow-band">
+
+    <div class="flow-stage stage-raw">
+      <span class="stage-icon">🏗️</span>
+      <div class="stage-name">Raw Material Warehouse</div>
+      <div class="stage-sub">Incoming materials<br>QC inspected<br>Putaway to location</div>
+      <span class="stage-badge" style="background:#1c1407;color:#f59e0b">STORE</span>
+    </div>
+    <div class="flow-arrow">→</div>
+
+    <div class="flow-stage stage-req">
+      <span class="stage-icon">📝</span>
+      <div class="stage-name">Material Requisition</div>
+      <div class="stage-sub">MR auto-created<br>when stock low<br>Links to Prod Order</div>
+      <span class="stage-badge" style="background:#0c1a3a;color:#60a5fa">AUTO</span>
+    </div>
+    <div class="flow-arrow">→</div>
+
+    <div class="flow-stage stage-prod">
+      <span class="stage-icon">⚙️</span>
+      <div class="stage-name">Production Order</div>
+      <div class="stage-sub">BOM exploded<br>Resources allocated<br>Schedule set</div>
+      <span class="stage-badge" style="background:#1a0a2e;color:#c084fc">PLAN</span>
+    </div>
+    <div class="flow-arrow">→</div>
+
+    <div class="flow-stage stage-wip">
+      <span class="stage-icon">🔄</span>
+      <div class="stage-name">WIP (Work In Process)</div>
+      <div class="stage-sub">Stage 1→5 tracked<br>Real-time progress<br>QC at each stage</div>
+      <span class="stage-badge" style="background:#062030;color:#22d3ee">TRACK</span>
+    </div>
+    <div class="flow-arrow">→</div>
+
+    <div class="flow-stage stage-fg">
+      <span class="stage-icon">📦</span>
+      <div class="stage-name">Finished Goods Warehouse</div>
+      <div class="stage-sub">Auto-receive from WIP<br>Quality final check<br>Ready for sales</div>
+      <span class="stage-badge" style="background:#052e16;color:#4ade80">STORE</span>
+    </div>
+    <div class="flow-arrow">→</div>
+
+    <div class="flow-stage stage-sales">
+      <span class="stage-icon">💰</span>
+      <div class="stage-name">Sales & Delivery</div>
+      <div class="stage-sub">Sales Order<br>Pick & Pack<br>Invoice + Delivery</div>
+      <span class="stage-badge" style="background:#2d0a1e;color:#f472b6">SELL</span>
+    </div>
+
+  </div>
+</div>
+
+<!-- ====== SECTION 2: WIP PRODUCTION STAGES ====== -->
+<div class="section">
+  <div class="section-title">2 · WIP Production Stages</div>
+  <div class="wip-stages">
+
+    <div class="wip-card s1">
+      <div class="wc-num">1</div>
+      <div class="wc-icon">🧱</div>
+      <div class="wc-name">Material Prep</div>
+      <div class="wc-tasks">
+        <div class="wip-task">Issue raw materials</div>
+        <div class="wip-task">Cut to spec</div>
+        <div class="wip-task">Weigh & measure</div>
+        <div class="wip-task">Label & barcode</div>
+      </div>
+      <div class="wc-doc">📄 Material Issue Note</div>
+    </div>
+
+    <div class="wip-card s2">
+      <div class="wc-num">2</div>
+      <div class="wc-icon">🔩</div>
+      <div class="wc-name">Machining</div>
+      <div class="wc-tasks">
+        <div class="wip-task">CNC / Lathe ops</div>
+        <div class="wip-task">Drilling & forming</div>
+        <div class="wip-task">Dimension check</div>
+        <div class="wip-task">In-process QC</div>
+      </div>
+      <div class="wc-doc">📄 Job Card / Route Card</div>
+    </div>
+
+    <div class="wip-card s3">
+      <div class="wc-num">3</div>
+      <div class="wc-icon">🔧</div>
+      <div class="wc-name">Assembly</div>
+      <div class="wc-tasks">
+        <div class="wip-task">Sub-assembly build</div>
+        <div class="wip-task">Component fitment</div>
+        <div class="wip-task">Torque check</div>
+        <div class="wip-task">Assembly QC</div>
+      </div>
+      <div class="wc-doc">📄 Assembly Checklist</div>
+    </div>
+
+    <div class="wip-card s4">
+      <div class="wc-num">4</div>
+      <div class="wc-icon">🔬</div>
+      <div class="wc-name">Quality Control</div>
+      <div class="wc-tasks">
+        <div class="wip-task">Final dimension check</div>
+        <div class="wip-task">Functional test</div>
+        <div class="wip-task">Visual inspection</div>
+        <div class="wip-task">Approve / Reject</div>
+      </div>
+      <div class="wc-doc">📄 QC Inspection Report</div>
+    </div>
+
+    <div class="wip-card s5">
+      <div class="wc-num">5</div>
+      <div class="wc-icon">📦</div>
+      <div class="wc-name">Packing & FG Transfer</div>
+      <div class="wc-tasks">
+        <div class="wip-task">Pack & label</div>
+        <div class="wip-task">QR/barcode print</div>
+        <div class="wip-task">Auto-transfer to FG</div>
+        <div class="wip-task">Stock update</div>
+      </div>
+      <div class="wc-doc">📄 Production Completion</div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ====== SECTION 3: AUTOMATION WORKFLOW ====== -->
+<div class="section">
+  <div class="section-title">3 · Procurement Automation Workflow (Zero Touch)</div>
+  <div class="auto-flow" style="border:1px solid #1e293b;border-radius:12px;overflow:hidden">
+
+    <div class="auto-row">
+      <div class="auto-trigger">
+        <div class="trig-label">⚡ Trigger</div>
+        <div class="trig-text">Stock qty ≤ min_quantity threshold detected</div>
+      </div>
+      <div class="auto-steps">
+        <div class="auto-step"><div class="as-icon">📊</div><div class="as-name">Stock Monitor</div><span class="as-auto auto">AUTO</span></div>
+        <div class="step-arrow">→</div>
+        <div class="auto-step"><div class="as-icon">📋</div><div class="as-name">Create MR</div><span class="as-auto auto">AUTO</span></div>
+        <div class="step-arrow">→</div>
+        <div class="auto-step"><div class="as-icon">📨</div><div class="as-name">Send RFQ</div><span class="as-auto auto">AUTO</span></div>
+        <div class="step-arrow">→</div>
+        <div class="auto-step"><div class="as-icon">🔔</div><div class="as-name">Notify Buyers</div><span class="as-auto auto">AUTO</span></div>
+      </div>
+    </div>
+
+    <div class="auto-row">
+      <div class="auto-trigger">
+        <div class="trig-label">📩 Vendor Response</div>
+        <div class="trig-text">Vendors submit quotations via portal / email</div>
+      </div>
+      <div class="auto-steps">
+        <div class="auto-step"><div class="as-icon">💬</div><div class="as-name">Collect Quotes</div><span class="as-auto manual">MANUAL</span></div>
+        <div class="step-arrow">→</div>
+        <div class="auto-step"><div class="as-icon">⚖️</div><div class="as-name">Price Compare</div><span class="as-auto auto">AUTO</span></div>
+        <div class="step-arrow">→</div>
+        <div class="auto-step"><div class="as-icon">🏆</div><div class="as-name">Best Vendor</div><span class="as-auto auto">AUTO</span></div>
+        <div class="step-arrow">→</div>
+        <div class="auto-step"><div class="as-icon">✅</div><div class="as-name">Mgr Approve</div><span class="as-auto manual">APPROVE</span></div>
+      </div>
+    </div>
+
+    <div class="auto-row">
+      <div class="auto-trigger">
+        <div class="trig-label">📋 PO Generation</div>
+        <div class="trig-text">After approval, system auto-generates PO</div>
+      </div>
+      <div class="auto-steps">
+        <div class="auto-step"><div class="as-icon">📋</div><div class="as-name">Generate PO</div><span class="as-auto auto">AUTO</span></div>
+        <div class="step-arrow">→</div>
+        <div class="auto-step"><div class="as-icon">📤</div><div class="as-name">Send to Vendor</div><span class="as-auto auto">AUTO</span></div>
+        <div class="step-arrow">→</div>
+        <div class="auto-step"><div class="as-icon">✅</div><div class="as-name">Vendor Confirm</div><span class="as-auto manual">VENDOR</span></div>
+        <div class="step-arrow">→</div>
+        <div class="auto-step"><div class="as-icon">📅</div><div class="as-name">Prep GRN</div><span class="as-auto auto">AUTO</span></div>
+      </div>
+    </div>
+
+    <div class="auto-row">
+      <div class="auto-trigger">
+        <div class="trig-label">🚚 Receiving</div>
+        <div class="trig-text">Vendor delivery arrives at factory gate</div>
+      </div>
+      <div class="auto-steps">
+        <div class="auto-step"><div class="as-icon">🚚</div><div class="as-name">Delivery Arrive</div><span class="as-auto manual">SCAN</span></div>
+        <div class="step-arrow">→</div>
+        <div class="auto-step"><div class="as-icon">🔍</div><div class="as-name">QC Inspect</div><span class="as-auto manual">QC</span></div>
+        <div class="step-arrow">→</div>
+        <div class="auto-step"><div class="as-icon">✅</div><div class="as-name">Confirm GRN</div><span class="as-auto auto">AUTO</span></div>
+        <div class="step-arrow">→</div>
+        <div class="auto-step"><div class="as-icon">📍</div><div class="as-name">Putaway</div><span class="as-auto auto">AUTO</span></div>
+      </div>
+    </div>
+
+    <div class="auto-row" style="border-bottom:none">
+      <div class="auto-trigger">
+        <div class="trig-label">💳 Accounting</div>
+        <div class="trig-text">GRN confirmed triggers accounting automatically</div>
+      </div>
+      <div class="auto-steps">
+        <div class="auto-step"><div class="as-icon">🧾</div><div class="as-name">AP Invoice</div><span class="as-auto auto">AUTO</span></div>
+        <div class="step-arrow">→</div>
+        <div class="auto-step"><div class="as-icon">✅</div><div class="as-name">3-Way Match</div><span class="as-auto auto">AUTO</span></div>
+        <div class="step-arrow">→</div>
+        <div class="auto-step"><div class="as-icon">💸</div><div class="as-name">Payment Run</div><span class="as-auto manual">APPROVE</span></div>
+        <div class="step-arrow">→</div>
+        <div class="auto-step"><div class="as-icon">📊</div><div class="as-name">GL Post</div><span class="as-auto auto">AUTO</span></div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="legend" style="margin-top:16px">
+    <div class="leg-item"><div class="leg-dot" style="background:#4ade80"></div>AUTO — system executes automatically</div>
+    <div class="leg-item"><div class="leg-dot" style="background:#818cf8"></div>MANUAL — human action required</div>
+    <div class="leg-item"><div class="leg-dot" style="background:#fb923c"></div>APPROVE — manager approval gate</div>
+  </div>
+</div>
+
+<!-- ====== SECTION 4: RECEIVING PROCESS ====== -->
+<div class="section">
+  <div class="section-title">4 · Receiving & Putaway Process</div>
+  <div class="recv-flow">
+    <div class="recv-step">
+      <div class="rs-icon">🚚</div>
+      <div class="rs-name">Vendor Delivery</div>
+      <div class="rs-sub">Truck arrives<br>Scan PO barcode<br>Delivery note check</div>
+      <div class="rs-doc">📄 Delivery Note</div>
+    </div>
+    <div class="recv-arr">→</div>
+    <div class="recv-step">
+      <div class="rs-icon">📋</div>
+      <div class="rs-name">Receiving Check</div>
+      <div class="rs-sub">Count qty received<br>Match vs PO<br>Record discrepancy</div>
+      <div class="rs-doc">📄 GRN Draft</div>
+    </div>
+    <div class="recv-arr">→</div>
+    <div class="recv-step">
+      <div class="rs-icon">🔬</div>
+      <div class="rs-name">QC Inspection</div>
+      <div class="rs-sub">Dimension check<br>Material cert verify<br>Pass / Fail / Hold</div>
+      <div class="rs-doc">📄 QC Report</div>
+    </div>
+    <div class="recv-arr">→</div>
+    <div class="recv-step">
+      <div class="rs-icon">✅</div>
+      <div class="rs-name">GRN Confirm</div>
+      <div class="rs-sub">Approve receipt<br>Stock auto-update<br>Trigger accounting</div>
+      <div class="rs-doc">📄 GRN Confirmed</div>
+    </div>
+    <div class="recv-arr">→</div>
+    <div class="recv-step">
+      <div class="rs-icon">📍</div>
+      <div class="rs-name">Warehouse Putaway</div>
+      <div class="rs-sub">Assign location<br>Print barcode label<br>Scan to confirm</div>
+      <div class="rs-doc">📄 Putaway Slip</div>
+    </div>
+    <div class="recv-arr">→</div>
+    <div class="recv-step">
+      <div class="rs-icon">🧾</div>
+      <div class="rs-name">Auto-Accounting</div>
+      <div class="rs-sub">AP invoice created<br>3-way match check<br>Payment schedule</div>
+      <div class="rs-doc">📄 AP Invoice</div>
+    </div>
+  </div>
+</div>
+
+<!-- ====== SECTION 5: ACCOUNTING TRIGGERS ====== -->
+<div class="section">
+  <div class="section-title">5 · Auto-Accounting Module Triggers</div>
+  <div class="acc-flow">
+    <div class="acc-card">
+      <h4>🧾 AP Invoice</h4>
+      <div class="acc-item">GRN confirm → AP created</div>
+      <div class="acc-item">Link PO + GRN + Invoice</div>
+      <div class="acc-item">Vendor invoice match</div>
+      <div class="acc-item">Overdue alert email</div>
+      <span class="acc-badge auto">AUTO on GRN</span>
+    </div>
+    <div class="acc-card">
+      <h4>⚖️ 3-Way Matching</h4>
+      <div class="acc-item">PO qty vs GRN qty</div>
+      <div class="acc-item">GRN qty vs Invoice qty</div>
+      <div class="acc-item">Price match check</div>
+      <div class="acc-item">Flag discrepancies</div>
+      <span class="acc-badge auto">AUTO validate</span>
+    </div>
+    <div class="acc-card">
+      <h4>💸 Payment Workflow</h4>
+      <div class="acc-item">Due date calculated</div>
+      <div class="acc-item">Payment batch run</div>
+      <div class="acc-item">Manager approval</div>
+      <div class="acc-item">Bank transfer / cheque</div>
+      <span class="acc-badge alert">⚠️ REQUIRES APPROVAL</span>
+    </div>
+    <div class="acc-card">
+      <h4>📊 GL Posting</h4>
+      <div class="acc-item">Dr: Inventory account</div>
+      <div class="acc-item">Cr: AP account</div>
+      <div class="acc-item">WIP cost allocation</div>
+      <div class="acc-item">COGS on FG transfer</div>
+      <span class="acc-badge auto">AUTO post</span>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

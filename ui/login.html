@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Factory ERP — Login</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    font-family:'Segoe UI',system-ui,sans-serif;
+    background:linear-gradient(135deg,#0f172a 0%,#1e3a5f 50%,#0f4c75 100%);
+    min-height:100vh;display:flex;align-items:center;justify-content:center;
+  }
+  .bg-pattern{
+    position:fixed;inset:0;
+    background-image:radial-gradient(circle at 20% 50%,rgba(59,130,246,.08) 0%,transparent 50%),
+                     radial-gradient(circle at 80% 20%,rgba(16,185,129,.06) 0%,transparent 50%);
+    pointer-events:none;
+  }
+  .card{
+    background:rgba(255,255,255,.97);
+    border-radius:20px;
+    padding:48px 40px;
+    width:420px;
+    box-shadow:0 25px 60px rgba(0,0,0,.4);
+    position:relative;
+  }
+  .logo-area{text-align:center;margin-bottom:36px}
+  .logo-icon{
+    width:72px;height:72px;
+    background:linear-gradient(135deg,#1e40af,#0891b2);
+    border-radius:18px;
+    display:inline-flex;align-items:center;justify-content:center;
+    font-size:32px;margin-bottom:16px;
+    box-shadow:0 8px 24px rgba(30,64,175,.3);
+  }
+  .logo-area h1{font-size:22px;font-weight:700;color:#0f172a}
+  .logo-area p{font-size:13px;color:#64748b;margin-top:4px}
+  .divider{
+    display:flex;align-items:center;gap:12px;
+    color:#94a3b8;font-size:12px;margin-bottom:28px;
+  }
+  .divider::before,.divider::after{
+    content:'';flex:1;height:1px;background:#e2e8f0;
+  }
+  .form-group{margin-bottom:20px}
+  .form-group label{
+    display:block;font-size:13px;font-weight:600;
+    color:#374151;margin-bottom:8px;
+  }
+  .input-wrap{position:relative}
+  .input-icon{
+    position:absolute;left:14px;top:50%;transform:translateY(-50%);
+    color:#94a3b8;font-size:16px;pointer-events:none;
+  }
+  .form-group input, .form-group select{
+    width:100%;padding:12px 14px 12px 42px;
+    border:1.5px solid #e2e8f0;border-radius:10px;
+    font-size:14px;color:#1e293b;background:#f8fafc;
+    transition:all .2s;outline:none;
+  }
+  .form-group input:focus,.form-group select:focus{
+    border-color:#3b82f6;background:#fff;
+    box-shadow:0 0 0 3px rgba(59,130,246,.12);
+  }
+  .form-group select{cursor:pointer}
+  .btn-login{
+    width:100%;padding:14px;
+    background:linear-gradient(135deg,#1e40af,#0891b2);
+    color:#fff;border:none;border-radius:10px;
+    font-size:15px;font-weight:600;cursor:pointer;
+    transition:all .2s;margin-top:8px;
+    box-shadow:0 4px 15px rgba(30,64,175,.35);
+    letter-spacing:.3px;
+  }
+  .btn-login:hover{
+    transform:translateY(-1px);
+    box-shadow:0 6px 20px rgba(30,64,175,.45);
+  }
+  .btn-login:active{transform:translateY(0)}
+  .forgot{
+    text-align:center;margin-top:20px;
+    font-size:13px;color:#64748b;
+  }
+  .forgot a{color:#3b82f6;text-decoration:none;font-weight:500}
+  .forgot a:hover{text-decoration:underline}
+  .footer{
+    text-align:center;margin-top:32px;padding-top:20px;
+    border-top:1px solid #f1f5f9;
+    font-size:11px;color:#94a3b8;
+  }
+  .badge-dept{
+    display:inline-block;background:#eff6ff;
+    color:#1d4ed8;border-radius:20px;
+    padding:3px 10px;font-size:11px;font-weight:500;
+    margin:0 3px;
+  }
+</style>
+</head>
+<body>
+<div class="bg-pattern"></div>
+<div class="card">
+  <div class="logo-area">
+    <div class="logo-icon">🏭</div>
+    <h1>Factory ERP System</h1>
+    <p>Document & Purchase Management Platform</p>
+  </div>
+  <div class="divider">Sign in to continue</div>
+
+  <form id="loginForm">
+    <div class="form-group">
+      <label>Username</label>
+      <div class="input-wrap">
+        <span class="input-icon">👤</span>
+        <input type="text" id="username" placeholder="Enter your username"/>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <div class="input-wrap">
+        <span class="input-icon">🔒</span>
+        <input type="password" id="password" placeholder="Enter your password"/>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Department</label>
+      <div class="input-wrap">
+        <span class="input-icon">🏢</span>
+        <select id="department">
+          <option value="">Select department...</option>
+          <option>Purchasing</option>
+          <option>Warehouse</option>
+          <option>Production</option>
+          <option>Administration</option>
+          <option>Management</option>
+        </select>
+      </div>
+    </div>
+    <div id="errorMsg" style="display:none;background:#fee2e2;color:#991b1b;border-radius:8px;padding:10px 14px;font-size:13px;margin-bottom:12px;border:1px solid #fecaca">
+      ❌ Username หรือ Password ไม่ถูกต้อง
+    </div>
+    <button class="btn-login" type="submit">Sign In →</button>
+  </form>
+  <script>
+    // Department → redirect map
+    const DEPT_REDIRECT = {
+      'Purchasing':     'dashboard.html',
+      'Administration': 'dashboard.html',
+      'Management':     'dashboard.html',
+      'Warehouse':      'warehouse-dashboard.html',
+      'Production':     '../wip/wip-dashboard.html',
+    };
+
+    document.getElementById('loginForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const u   = document.getElementById('username').value.trim();
+      const p   = document.getElementById('password').value.trim();
+      const d   = document.getElementById('department').value;
+      const err = document.getElementById('errorMsg');
+
+      if (!u || !p) {
+        err.style.display = 'block';
+        err.textContent = '❌ กรุณากรอก Username และ Password';
+        return;
+      }
+      if (!d) {
+        err.style.display = 'block';
+        err.textContent = '❌ กรุณาเลือก Department ก่อน Login';
+        return;
+      }
+
+      err.style.display = 'none';
+      // Save session info
+      sessionStorage.setItem('erp_user', u);
+      sessionStorage.setItem('erp_dept', d);
+      // Redirect by department
+      window.location.href = DEPT_REDIRECT[d] || 'dashboard.html';
+    });
+  </script>
+
+  <p class="forgot"><a href="#">Forgot password?</a> · <a href="#">Contact IT Support</a></p>
+  <div class="footer">
+    <div>Roles available:
+      <span class="badge-dept">Purchasing</span>
+      <span class="badge-dept">Warehouse</span>
+      <span class="badge-dept">Production</span>
+    </div>
+    <div style="margin-top:8px">Factory ERP v2.0 &nbsp;|&nbsp; © 2026 All Rights Reserved</div>
+  </div>
+</div>
+</body>
+</html>
